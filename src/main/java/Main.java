@@ -8,54 +8,79 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
-        String path = System.getenv("PATH");
-        String[] pathDirs = path.split(":");
-
-
 
         while (true) {
             System.out.print("$ ");
-            String command = scanner.nextLine();
-            
-            if (command.equals("exit")) {
+            String command = scanner.nextLine().trim();
+
+            if (command.isEmpty()) {
+                continue;
+            }
+
+            String[] parts = command.split(" ");
+            String cmd = parts[0];
+
+            if (cmd.equals("exit")) {
                 break;
-            } else if (command.startsWith("type ")) {
+            } else if (cmd.equals("echo")) {
+                System.out.println(command.substring(5));
+            } else if (cmd.equals("type")) {
                 String typeArg = command.substring(5);
                 System.out.println(type(typeArg));
 
-                // String cmd = command.substring(5);
-                // if (cmd.equals("echo") || cmd.equals("type") || cmd.equals("exit")) {
-                    // System.out.println(cmd + " is a shell builtin");
-                // } else {
-                    // System.out.println(cmd + ": not found");
-                // }
-            } else if (command.startsWith("echo ")) {
-                System.out.println(command.substring(5));
             } else {
-                System.out.println(command + ": command not found");
+                String execPath = getPath(cmd);
+
+                if (execPath != null) {
+                    try {
+                        parts[0] = execPath;
+
+                        // 3. Run the process with the parts array (which includes arguments)
+                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        pb.inheritIO(); // Connect the program's output to our console
+                        Process process = pb.start();
+                        process.waitFor(); // Wait for the program to finish before printing "$ " again
+
+                    } catch (Exception e) {
+                        System.out.println("Error running program: " + e.getMessage());
+                    }
+                } else {
+                    // 4. If it's not a builtin and not in PATH, print command not found
+                    System.out.println(command + ": command not found");
+                }
             }
         }
     }
+
     public static String type(String command) {
-        String[] builtins = {"exit","echo","type"};
-        for(String b : builtins) {
-            if(b.equals(command)) {
+        String[] builtins = {"exit", "echo", "type"};
+        for (String b : builtins) {
+            if (b.equals(command)) {
                 return command + " is a shell builtin";
             }
         }
-        String path = System.getenv("PATH");
-        if (path == null || path.isEmpty()) {
-            return command + ": not found";
-        }
-        String[] pathDirs = path.split(File.pathSeparator);
-        for (String dir : pathDirs) {
-            Path filePath = Path.of(dir, command);
-            if (Files.isRegularFile(filePath) && Files.isExecutable(filePath)) {
-                return command + " is " + filePath;
-            }
+        String path = getPath(command);
+        if (path != null) {
+            return command + " is " + path;
         }
 
         return command + ": not found";
     }
 
+    private static String getPath(String command) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv == null || pathEnv.isEmpty()) {
+            return null;
+        }
+
+        String[] pathDirs = pathEnv.split(File.pathSeparator);
+        for (String dir : pathDirs) {
+            Path filePath = Path.of(dir, command);
+            if (Files.isRegularFile(filePath) && Files.isExecutable(filePath)) {
+                return filePath.toAbsolutePath().toString();
+            }
+        }
+
+        return null;
+    }
 }
