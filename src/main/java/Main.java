@@ -9,6 +9,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
+        Path currentDirectory = Path.of(System.getProperty("user.dir"));
         while (true) {
             System.out.print("$ ");
             String command = scanner.nextLine().trim();
@@ -28,8 +29,15 @@ public class Main {
                 String typeArg = command.length() > 4 ? command.substring(5) : "";
                 System.out.println(type(typeArg));
             } else if (cmd.equals("pwd")) {
-                String currentDir = System.getProperty("user.dir");
-                System.out.println(currentDir);
+                System.out.println(currentDirectory);
+            } else if (cmd.equals("cd")) {
+                String pathString = command.length() > 3 ? command.substring(3).trim() : "";
+                Path newPath = Path.of(pathString);
+                if (Files.exists(newPath) && Files.isDirectory(newPath)) {
+                    currentDirectory = newPath;
+                }else{
+                    System.out.println("cd: "+ pathString +": No such file or directory");
+                }
             } else {
                 if (getPath(cmd) != null) {
                     try {
