@@ -48,7 +48,7 @@ public class Main {
     }
 
     public static String type(String command) {
-        String[] builtins = {"exit", "echo", "type"};
+        String[] builtins = {"exit", "echo", "type", "pwd"};
         for (String b : builtins) {
             if (b.equals(command)) {
                 return command + " is a shell builtin";
