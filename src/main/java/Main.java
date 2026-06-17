@@ -27,6 +27,9 @@ public class Main {
             } else if (cmd.equals("type")) {
                 String typeArg = command.length() > 4 ? command.substring(5) : "";
                 System.out.println(type(typeArg));
+            } else if (cmd.equals("pwd")) {
+                String currentDir = System.getProperty("user.dir");
+                System.out.println(currentDir);
             } else {
                 if (getPath(cmd) != null) {
                     try {
