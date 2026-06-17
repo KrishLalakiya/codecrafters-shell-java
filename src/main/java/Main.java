@@ -23,29 +23,21 @@ public class Main {
             if (cmd.equals("exit")) {
                 break;
             } else if (cmd.equals("echo")) {
-                System.out.println(command.substring(5));
+                System.out.println(command.length() > 4 ? command.substring(5) : "");
             } else if (cmd.equals("type")) {
-                String typeArg = command.substring(5);
+                String typeArg = command.length() > 4 ? command.substring(5) : "";
                 System.out.println(type(typeArg));
-
             } else {
-                String execPath = getPath(cmd);
-
-                if (execPath != null) {
+                if (getPath(cmd) != null) {
                     try {
-                        parts[0] = execPath;
-
-                        // 3. Run the process with the parts array (which includes arguments)
                         ProcessBuilder pb = new ProcessBuilder(parts);
-                        pb.inheritIO(); // Connect the program's output to our console
+                        pb.inheritIO();
                         Process process = pb.start();
-                        process.waitFor(); // Wait for the program to finish before printing "$ " again
-
+                        process.waitFor();
                     } catch (Exception e) {
                         System.out.println("Error running program: " + e.getMessage());
                     }
                 } else {
-                    // 4. If it's not a builtin and not in PATH, print command not found
                     System.out.println(command + ": command not found");
                 }
             }
@@ -59,6 +51,7 @@ public class Main {
                 return command + " is a shell builtin";
             }
         }
+
         String path = getPath(command);
         if (path != null) {
             return command + " is " + path;
