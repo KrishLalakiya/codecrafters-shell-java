@@ -20,6 +20,7 @@ public class Main {
             
             ArrayList<String> argsList = new ArrayList<>();
             StringBuilder currentArg = new StringBuilder();
+
             boolean inSingleQuote = false;
             boolean inDoubleQuote = false;
 
