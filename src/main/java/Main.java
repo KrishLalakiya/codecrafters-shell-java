@@ -21,38 +21,31 @@ public class Main {
             ArrayList<String> argsList = new ArrayList<>();
             StringBuilder currentArg = new StringBuilder();
             boolean inSingleQuote = false;
+            boolean inDoubleQuote = false;
 
             for (int i = 0; i < command.length(); i++) {
                 char c = command.charAt(i);
 
-                if (c == '\'' || c == '\"') {
-                    // Flip the quote flag, but don't add the quote to the word
+                if (c == '\'' && !inDoubleQuote) {
                     inSingleQuote = !inSingleQuote;
-                } else if (c == ' ' && !inSingleQuote) {
-                    // We hit a space OUTSIDE a quote. The word is finished!
+                } else if (c == '"' && !inSingleQuote) {
+                    inDoubleQuote = !inDoubleQuote;
+                }  else if (c == ' ' && !inSingleQuote && !inDoubleQuote) {
                     if (currentArg.length() > 0) {
                         argsList.add(currentArg.toString());
-                        currentArg.setLength(0); // Clear builder for next word
+                        currentArg.setLength(0);
                     }
                 } else {
-                    // Any other character gets added
                     currentArg.append(c);
                 }
             }
             
-            // Add the final word after the loop finishes
             if (currentArg.length() > 0) {
                 argsList.add(currentArg.toString());
             }
 
-            // Convert our perfectly parsed List into the array your code expects!
             String[] parts = argsList.toArray(new String[0]);
             String cmd = parts[0];
-
-            // ========================================================
-            // 2. COMMAND EXECUTION
-            // ========================================================
-            
             if (cmd.equals("exit")) {
                 break;
                 
