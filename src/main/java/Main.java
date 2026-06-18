@@ -18,9 +18,6 @@ public class Main {
                 continue;
             }
             
-            // ========================================================
-            // 1. THE PARSER (This completely replaces command.split)
-            // ========================================================
             ArrayList<String> argsList = new ArrayList<>();
             StringBuilder currentArg = new StringBuilder();
             boolean inSingleQuote = false;
@@ -28,7 +25,7 @@ public class Main {
             for (int i = 0; i < command.length(); i++) {
                 char c = command.charAt(i);
 
-                if (c == '\'') {
+                if (c == '\'' || c == '\"') {
                     // Flip the quote flag, but don't add the quote to the word
                     inSingleQuote = !inSingleQuote;
                 } else if (c == ' ' && !inSingleQuote) {
