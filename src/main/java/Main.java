@@ -32,11 +32,13 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (cmd.equals("cd")) {
                 String pathString = command.length() > 3 ? command.substring(3).trim() : "";
-                Path newPath = Path.of(pathString);
+              
+                Path newPath = currentDirectory.resolve(pathString).normalize();
+                // Path newPath = Path.of(pathString);
                 if (Files.exists(newPath) && Files.isDirectory(newPath)) {
                     currentDirectory = newPath;
                 }else{
-                    System.out.println("cd: "+ pathString +": No such file or directory");
+                    System.out.println("cd: " + pathString + ": No such file or directory");
                 }
             } else {
                 if (getPath(cmd) != null) {
