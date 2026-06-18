@@ -33,6 +33,9 @@ public class Main {
             } else if (cmd.equals("cd")) {
                 String pathString = command.length() > 3 ? command.substring(3).trim() : "";
               
+                if (pathString.equals("~")) {
+                    pathString = System.getenv("HOME");
+                }
                 Path newPath = currentDirectory.resolve(pathString).normalize();
                 // Path newPath = Path.of(pathString);
                 if (Files.exists(newPath) && Files.isDirectory(newPath)) {
