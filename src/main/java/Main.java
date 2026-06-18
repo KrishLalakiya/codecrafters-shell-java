@@ -32,8 +32,7 @@ public class Main {
                         currentArg.append(command.charAt(i + 1));
                         i++;
                     }
-                }
-                if (c == '\'' && !inDoubleQuote) {
+                }else if (c == '\'' && !inDoubleQuote) {
                     inSingleQuote = !inSingleQuote;
                 } else if (c == '"' && !inSingleQuote) {
                     inDoubleQuote = !inDoubleQuote;
