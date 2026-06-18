@@ -26,6 +26,12 @@ public class Main {
             for (int i = 0; i < command.length(); i++) {
                 char c = command.charAt(i);
 
+                if (c == '\\' && !inSingleQuote && !inDoubleQuote) {
+                    if (i + 1 < command.length()) {
+                        currentArg.append(command.charAt(i + 1));
+                        i++;
+                    }
+                }
                 if (c == '\'' && !inDoubleQuote) {
                     inSingleQuote = !inSingleQuote;
                 } else if (c == '"' && !inSingleQuote) {
