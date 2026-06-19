@@ -1,4 +1,3 @@
-
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -83,13 +82,13 @@ public class Main {
                 } else if (parts[j].equals("2>")) {
                     if (j + 1 < parts.length) {
                         errorFile = parts[j + 1];
-                        appendError = false; 
+                        appendError = false;
                         j++;
                     }
                 } else if (parts[j].equals("2>>")) {
                     if (j + 1 < parts.length) {
                         errorFile = parts[j + 1];
-                        appendError = true; 
+                        appendError = true;
                         j++;
                     }
                 } else {
@@ -99,14 +98,20 @@ public class Main {
 
             parts = cleanArgs.toArray(new String[0]);
             String cmd = parts[0];
+            
             if (cmd.equals("exit")) {
                 break;
-
             }
+            
             if (errorFile != null) {
                 Path errPath = currentDirectory.resolve(errorFile).normalize();
-                Files.writeString(errPath, ""); 
+                if (appendError) {
+                    Files.writeString(errPath, "", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                } else {
+                    Files.writeString(errPath, "");
+                }
             }
+            
             if (cmd.equals("echo")) {
                 StringBuilder echoOutput = new StringBuilder();
                 for (int i = 1; i < parts.length; i++) {
@@ -118,32 +123,22 @@ public class Main {
 
                 String finalOutput = echoOutput.toString();
 
-                if (errorFile != null) {
-                    Path errPath = currentDirectory.resolve(errorFile).normalize();
-                    if (appendError) {
-                        Files.writeString(errPath, "", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                if (outputFile != null) {
+                    Path outPath = currentDirectory.resolve(outputFile).normalize();
+                    if (appendOutput) {
+                        Files.writeString(outPath, finalOutput + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                     } else {
-                        Files.writeString(errPath, "");
+                        Files.writeString(outPath, finalOutput + "\n");
                     }
                 } else {
                     System.out.println(finalOutput);
                 }
-                // StringBuilder echoOutput = new StringBuilder();
-                // for (int i = 1; i < parts.length; i++) {
-                // echoOutput.append(parts[i]);
-                // if (i < parts.length - 1) {
-                // echoOutput.append(" "); // Put a single space back between arguments
-                // }
-                // }
-                // System.out.println(echoOutput.toString());
             } else if (cmd.equals("type")) {
                 if (parts.length > 1) {
                     System.out.println(type(parts[1]));
                 }
-
             } else if (cmd.equals("pwd")) {
                 System.out.println(currentDirectory);
-
             } else if (cmd.equals("cd")) {
                 if (parts.length > 1) {
                     String pathString = parts[1];
@@ -159,16 +154,25 @@ public class Main {
                         System.out.println("cd: " + pathString + ": No such file or directory");
                     }
                 }
-
             } else {
                 if (getPath(cmd) != null) {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.directory(currentDirectory.toFile());
 
+                        if (outputFile != null) {
+                            File fOut = currentDirectory.resolve(outputFile).normalize().toFile();
+                            if (appendOutput) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(fOut));
+                            } else {
+                                pb.redirectOutput(fOut);
+                            }
+                        } else {
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+
                         if (errorFile != null) {
                             File fErr = currentDirectory.resolve(errorFile).normalize().toFile();
-
                             if (appendError) {
                                 pb.redirectError(ProcessBuilder.Redirect.appendTo(fErr));
                             } else {
