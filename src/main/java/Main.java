@@ -143,10 +143,11 @@ public class Main {
                         if (outputFile != null) {
                             File f = currentDirectory.resolve(outputFile).normalize().toFile();
                             pb.redirectOutput(f); // Send standard output to the file
-                            // We don't redirect error, so it automatically prints to the terminal!
+                            
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            
                         } else {
-                            pb.inheritIO(); // Normal behavior
-                        }
+                            pb.inheritIO();                        }
                         
                         Process process = pb.start();
                         process.waitFor();
