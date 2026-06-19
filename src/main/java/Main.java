@@ -11,6 +11,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
+        int jobIdCounter = 1;
         while (true) {
             System.out.print("$ ");
             String command = scanner.nextLine().trim();
@@ -94,6 +95,14 @@ public class Main {
                 } else {
                     cleanArgs.add(parts[j]);
                 }
+            }
+            boolean runInBackground = false;
+            if (!cleanArgs.isEmpty() && cleanArgs.get(cleanArgs.size() - 1).equals("&")) {
+                runInBackground = true;
+                cleanArgs.remove(cleanArgs.size() - 1); // Remove the '&' so it isn't executed
+            }
+            if (cleanArgs.isEmpty()) {
+                continue;
             }
 
             parts = cleanArgs.toArray(new String[0]);
@@ -185,7 +194,12 @@ public class Main {
                         }
 
                         Process process = pb.start();
-                        process.waitFor();
+                        if (runInBackground) {
+                            System.out.println("[" + jobIdCounter + "] " + process.pid());
+                            jobIdCounter++;
+                        } else {
+                            process.waitFor(); // Normal foreground execution
+                        }
                     } catch (Exception e) {
                         System.out.println("Error running program: " + e.getMessage());
                     }
