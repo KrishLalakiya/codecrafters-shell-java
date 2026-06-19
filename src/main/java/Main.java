@@ -26,6 +26,7 @@ public class Main {
         ArrayList<Job> jobsList = new ArrayList<>();
         
         while (true) {
+            reapJobs(jobsList);
             System.out.print("$ ");
             String command = scanner.nextLine().trim();
 
@@ -179,9 +180,8 @@ public class Main {
                     }
                 }
             } else if (cmd.equals("jobs")) {
+                reapJobs(jobsList);
                 int totalJobs = jobsList.size();
-                ArrayList<Job> completedJobs = new ArrayList<>(); 
-
                 for (int i = 0; i < totalJobs; i++) {
                     Job job = jobsList.get(i);
                     char marker = ' ';
@@ -192,18 +192,9 @@ public class Main {
                         marker = '-';
                     }
 
-                    if (job.process.isAlive()) {
                         System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
-                    } else {
-                        String doneCmd = job.command;
-                        if (doneCmd.endsWith("&")) {
-                            doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
-                        }
-
-                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", doneCmd);
-                        completedJobs.add(job); 
-                    }
                 }
+
                 jobsList.removeAll(completedJobs);
 
             } else {
@@ -283,6 +274,36 @@ public class Main {
         }
 
         return null;
+    }
+    // ========================================================
+    // NEW: AUTOMATIC REAPER METHOD
+    // ========================================================
+    private static void reapJobs(ArrayList<Job> jobsList) {
+        int totalJobs = jobsList.size();
+        ArrayList<Job> completedJobs = new ArrayList<>();
+
+        for (int i = 0; i < totalJobs; i++) {
+            Job job = jobsList.get(i);
+            char marker = ' ';
+
+            if (i == totalJobs - 1) {
+                marker = '+';
+            } else if (i == totalJobs - 2) {
+                marker = '-';
+            }
+
+            if (!job.process.isAlive()) {
+                String doneCmd = job.command;
+                if (doneCmd.endsWith("&")) {
+                    doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
+                }
+
+                System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", doneCmd);
+                completedJobs.add(job);
+            }
+        }
+        
+        jobsList.removeAll(completedJobs);
     }
 }
 // ArrayList<String> argsList = new ArrayList<>();
