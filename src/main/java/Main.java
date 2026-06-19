@@ -178,13 +178,6 @@ public class Main {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
-                        if (errorFile != null) {
-                            File fErr = currentDirectory.resolve(errorFile).normalize().toFile();
-                            pb.redirectError(fErr);
-                        } else {
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        }
-
                         Process process = pb.start();
                         process.waitFor();
                     } catch (Exception e) {
