@@ -24,9 +24,9 @@ public class Main {
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
         int jobIdCounter = 1;
         ArrayList<Job> jobsList = new ArrayList<>();
-        
+
         while (true) {
-            reapJobs(jobsList);
+            reapJobs(jobsList, false);
             System.out.print("$ ");
             String command = scanner.nextLine().trim();
 
@@ -116,7 +116,7 @@ public class Main {
                 runInBackground = true;
                 cleanArgs.remove(cleanArgs.size() - 1);
             }
-            
+
             if (cleanArgs.isEmpty()) {
                 continue;
             }
@@ -151,7 +151,8 @@ public class Main {
                 if (outputFile != null) {
                     Path outPath = currentDirectory.resolve(outputFile).normalize();
                     if (appendOutput) {
-                        Files.writeString(outPath, finalOutput + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                        Files.writeString(outPath, finalOutput + "\n", StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND);
                     } else {
                         Files.writeString(outPath, finalOutput + "\n");
                     }
@@ -180,7 +181,7 @@ public class Main {
                     }
                 }
             } else if (cmd.equals("jobs")) {
-                reapJobs(jobsList);
+                reapJobs(jobsList, true);
                 int totalJobs = jobsList.size();
                 for (int i = 0; i < totalJobs; i++) {
                     Job job = jobsList.get(i);
@@ -192,7 +193,7 @@ public class Main {
                         marker = '-';
                     }
 
-                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                    System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
                 }
 
                 // jobsList.removeAll(completedJobs);
@@ -231,7 +232,7 @@ public class Main {
                             jobsList.add(new Job(jobIdCounter, process, command));
                             jobIdCounter++;
                         } else {
-                            process.waitFor(); 
+                            process.waitFor();
                         }
                     } catch (Exception e) {
                         System.out.println("Error running program: " + e.getMessage());
@@ -275,10 +276,8 @@ public class Main {
 
         return null;
     }
-    // ========================================================
-    // NEW: AUTOMATIC REAPER METHOD
-    // ========================================================
-    private static void reapJobs(ArrayList<Job> jobsList) {
+
+    private static void reapJobs(ArrayList<Job> jobsList, boolean isJobsCommand) {
         int totalJobs = jobsList.size();
         ArrayList<Job> completedJobs = new ArrayList<>();
 
@@ -297,12 +296,14 @@ public class Main {
                 if (doneCmd.endsWith("&")) {
                     doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
                 }
-
                 System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", doneCmd);
                 completedJobs.add(job);
+            } else if (isJobsCommand) {
+                // NEW: Only print Running if this was triggered by the 'jobs' command!
+                System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
             }
         }
-        
+
         jobsList.removeAll(completedJobs);
     }
 }
