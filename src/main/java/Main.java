@@ -6,12 +6,24 @@ import java.util.ArrayList;
 import java.util.Scanner;
 
 public class Main {
+    static class Job {
+        int id;
+        long pid;
+        String command;
+
+        public Job(int id, long pid, String command) {
+            this.id = id;
+            this.pid = pid;
+            this.command = command;
+        }
+    }
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
         int jobIdCounter = 1;
+        ArrayList<Job> jobsList = new ArrayList<>();
         while (true) {
             System.out.print("$ ");
             String command = scanner.nextLine().trim();
@@ -165,6 +177,13 @@ public class Main {
                     }
                 }
             } else if (cmd.equals("jobs")) {
+                for (Job job : jobsList) {
+                    // [%d]   = Job ID
+                    // +      = Recent job marker (always + for this stage)
+                    // %-24s  = "Running" padded to exactly 24 characters
+                    // %s     = The raw command string
+                    System.out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                }
             } else {
                 if (getPath(cmd) != null) {
                     try {
@@ -196,6 +215,7 @@ public class Main {
                         Process process = pb.start();
                         if (runInBackground) {
                             System.out.println("[" + jobIdCounter + "] " + process.pid());
+                            jobsList.add(new Job(jobIdCounter, process.pid(), command));
                             jobIdCounter++;
                         } else {
                             process.waitFor(); // Normal foreground execution
