@@ -2,6 +2,7 @@
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -60,29 +61,34 @@ public class Main {
             }
 
             String[] parts = argsList.toArray(new String[0]);
-            // ========================================================
-            // NEW: REDIRECTION INTERCEPTION
-            // ========================================================
             String outputFile = null;
-            String errorFile = null; // NEW: Track the standard error file!
+            String errorFile = null;
+            boolean appendOutput = false; // NEW: Track if we should append!
             ArrayList<String> cleanArgs = new ArrayList<>();
-            
+
             for (int j = 0; j < parts.length; j++) {
                 if (parts[j].equals(">") || parts[j].equals("1>")) {
                     if (j + 1 < parts.length) {
-                        outputFile = parts[j + 1]; 
-                        j++; 
+                        outputFile = parts[j + 1];
+                        appendOutput = false; // Overwrite mode
+                        j++;
                     }
-                } else if (parts[j].equals("2>")) { // NEW: Catch standard error!
+                } else if (parts[j].equals(">>") || parts[j].equals("1>>")) { // NEW: Catch append!
+                    if (j + 1 < parts.length) {
+                        outputFile = parts[j + 1];
+                        appendOutput = true; // Append mode
+                        j++;
+                    }
+                } else if (parts[j].equals("2>")) {
                     if (j + 1 < parts.length) {
                         errorFile = parts[j + 1];
                         j++;
                     }
                 } else {
-                    cleanArgs.add(parts[j]); 
+                    cleanArgs.add(parts[j]);
                 }
             }
-            
+
             parts = cleanArgs.toArray(new String[0]);
             String cmd = parts[0];
             if (cmd.equals("exit")) {
@@ -92,32 +98,40 @@ public class Main {
             if (errorFile != null) {
                 Path errPath = currentDirectory.resolve(errorFile).normalize();
                 Files.writeString(errPath, ""); // Creates the file or empties it if it exists
-            } 
+            }
             if (cmd.equals("echo")) {
                 StringBuilder echoOutput = new StringBuilder();
                 for (int i = 1; i < parts.length; i++) {
                     echoOutput.append(parts[i]);
                     if (i < parts.length - 1) {
-                        echoOutput.append(" "); 
+                        echoOutput.append(" ");
                     }
                 }
-                
+
                 String finalOutput = echoOutput.toString();
-                
+
+                // Route the output!
                 // Route the output!
                 if (outputFile != null) {
                     Path outPath = currentDirectory.resolve(outputFile).normalize();
-                    // Write to the file. We add \n because println normally does that for us.
-                    Files.writeString(outPath, finalOutput + "\n");
+
+                    if (appendOutput) {
+                        // Append mode
+                        Files.writeString(outPath, finalOutput + "\n",
+                                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    } else {
+                        // Overwrite mode (default)
+                        Files.writeString(outPath, finalOutput + "\n");
+                    }
                 } else {
                     System.out.println(finalOutput);
                 }
                 // StringBuilder echoOutput = new StringBuilder();
                 // for (int i = 1; i < parts.length; i++) {
-                //     echoOutput.append(parts[i]);
-                //     if (i < parts.length - 1) {
-                //         echoOutput.append(" "); // Put a single space back between arguments
-                //     }
+                // echoOutput.append(parts[i]);
+                // if (i < parts.length - 1) {
+                // echoOutput.append(" "); // Put a single space back between arguments
+                // }
                 // }
                 // System.out.println(echoOutput.toString());
             } else if (cmd.equals("type")) {
@@ -148,16 +162,24 @@ public class Main {
                 if (getPath(cmd) != null) {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(parts);
-                        pb.directory(currentDirectory.toFile()); 
-                        
+                        pb.directory(currentDirectory.toFile());
+
+                        // 1. Route Standard Output
                         // 1. Route Standard Output
                         if (outputFile != null) {
                             File fOut = currentDirectory.resolve(outputFile).normalize().toFile();
-                            pb.redirectOutput(fOut); 
+
+                            if (appendOutput) {
+                                // Append mode!
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(fOut));
+                            } else {
+                                // Overwrite mode!
+                                pb.redirectOutput(fOut);
+                            }
                         } else {
-                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT); // Send to terminal
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
-                        
+
                         // 2. Route Standard Error
                         if (errorFile != null) {
                             File fErr = currentDirectory.resolve(errorFile).normalize().toFile();
@@ -165,7 +187,7 @@ public class Main {
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT); // Send to terminal
                         }
-                        
+
                         // DO NOT call pb.inheritIO() here!
                         Process process = pb.start();
                         process.waitFor();
