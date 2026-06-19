@@ -182,21 +182,6 @@ public class Main {
                 }
             } else if (cmd.equals("jobs")) {
                 reapJobs(jobsList, true);
-                int totalJobs = jobsList.size();
-                for (int i = 0; i < totalJobs; i++) {
-                    Job job = jobsList.get(i);
-                    char marker = ' ';
-
-                    if (i == totalJobs - 1) {
-                        marker = '+';
-                    } else if (i == totalJobs - 2) {
-                        marker = '-';
-                    }
-
-                    System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
-                }
-
-                // jobsList.removeAll(completedJobs);
 
             } else {
                 if (getPath(cmd) != null) {
