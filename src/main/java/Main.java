@@ -195,7 +195,7 @@ public class Main {
                         System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
                 }
 
-                jobsList.removeAll(completedJobs);
+                // jobsList.removeAll(completedJobs);
 
             } else {
                 if (getPath(cmd) != null) {
