@@ -98,11 +98,11 @@ public class Main {
 
             parts = cleanArgs.toArray(new String[0]);
             String cmd = parts[0];
-            
+
             if (cmd.equals("exit")) {
                 break;
             }
-            
+
             if (errorFile != null) {
                 Path errPath = currentDirectory.resolve(errorFile).normalize();
                 if (appendError) {
@@ -111,7 +111,7 @@ public class Main {
                     Files.writeString(errPath, "");
                 }
             }
-            
+
             if (cmd.equals("echo")) {
                 StringBuilder echoOutput = new StringBuilder();
                 for (int i = 1; i < parts.length; i++) {
@@ -126,7 +126,8 @@ public class Main {
                 if (outputFile != null) {
                     Path outPath = currentDirectory.resolve(outputFile).normalize();
                     if (appendOutput) {
-                        Files.writeString(outPath, finalOutput + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                        Files.writeString(outPath, finalOutput + "\n", StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND);
                     } else {
                         Files.writeString(outPath, finalOutput + "\n");
                     }
@@ -154,6 +155,7 @@ public class Main {
                         System.out.println("cd: " + pathString + ": No such file or directory");
                     }
                 }
+            } else if (cmd.equals("jobs")) {
             } else {
                 if (getPath(cmd) != null) {
                     try {
@@ -195,7 +197,7 @@ public class Main {
     }
 
     public static String type(String command) {
-        String[] builtins = { "exit", "echo", "type", "pwd", "cd" };
+        String[] builtins = { "exit", "echo", "type", "pwd", "cd", "jobs" };
         for (String b : builtins) {
             if (b.equals(command)) {
                 return command + " is a shell builtin";
