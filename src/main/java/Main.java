@@ -177,13 +177,22 @@ public class Main {
                     }
                 }
             } else if (cmd.equals("jobs")) {
-                for (Job job : jobsList) {
-                    // [%d]   = Job ID
-                    // +      = Recent job marker (always + for this stage)
-                    // %-24s  = "Running" padded to exactly 24 characters
-                    // %s     = The raw command string
-                    System.out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                int totalJobs = jobsList.size();
+
+                for (int i = 0; i < totalJobs; i++) {
+                    Job job = jobsList.get(i);
+                    char marker = ' '; // Default to space for older jobs
+
+                    if (i == totalJobs - 1) {
+                        marker = '+'; // Most recent job
+                    } else if (i == totalJobs - 2) {
+                        marker = '-'; // Second most recent job
+                    }
+
+                    // We swap the hardcoded '+' for '%c' to print our dynamic marker character
+                    System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
                 }
+
             } else {
                 if (getPath(cmd) != null) {
                     try {
