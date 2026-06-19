@@ -63,25 +63,33 @@ public class Main {
             String[] parts = argsList.toArray(new String[0]);
             String outputFile = null;
             String errorFile = null;
-            boolean appendOutput = false; // NEW: Track if we should append!
+            boolean appendOutput = false;
+            boolean appendError = false;
             ArrayList<String> cleanArgs = new ArrayList<>();
 
             for (int j = 0; j < parts.length; j++) {
                 if (parts[j].equals(">") || parts[j].equals("1>")) {
                     if (j + 1 < parts.length) {
                         outputFile = parts[j + 1];
-                        appendOutput = false; // Overwrite mode
+                        appendOutput = false;
                         j++;
                     }
-                } else if (parts[j].equals(">>") || parts[j].equals("1>>")) { // NEW: Catch append!
+                } else if (parts[j].equals(">>") || parts[j].equals("1>>")) {
                     if (j + 1 < parts.length) {
                         outputFile = parts[j + 1];
-                        appendOutput = true; // Append mode
+                        appendOutput = true;
                         j++;
                     }
                 } else if (parts[j].equals("2>")) {
                     if (j + 1 < parts.length) {
                         errorFile = parts[j + 1];
+                        appendError = false; 
+                        j++;
+                    }
+                } else if (parts[j].equals("2>>")) {
+                    if (j + 1 < parts.length) {
+                        errorFile = parts[j + 1];
+                        appendError = true; 
                         j++;
                     }
                 } else {
@@ -97,7 +105,7 @@ public class Main {
             }
             if (errorFile != null) {
                 Path errPath = currentDirectory.resolve(errorFile).normalize();
-                Files.writeString(errPath, ""); // Creates the file or empties it if it exists
+                Files.writeString(errPath, ""); 
             }
             if (cmd.equals("echo")) {
                 StringBuilder echoOutput = new StringBuilder();
@@ -110,18 +118,12 @@ public class Main {
 
                 String finalOutput = echoOutput.toString();
 
-                // Route the output!
-                // Route the output!
-                if (outputFile != null) {
-                    Path outPath = currentDirectory.resolve(outputFile).normalize();
-
-                    if (appendOutput) {
-                        // Append mode
-                        Files.writeString(outPath, finalOutput + "\n",
-                                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                if (errorFile != null) {
+                    Path errPath = currentDirectory.resolve(errorFile).normalize();
+                    if (appendError) {
+                        Files.writeString(errPath, "", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                     } else {
-                        // Overwrite mode (default)
-                        Files.writeString(outPath, finalOutput + "\n");
+                        Files.writeString(errPath, "");
                     }
                 } else {
                     System.out.println(finalOutput);
@@ -164,31 +166,25 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.directory(currentDirectory.toFile());
 
-                        // 1. Route Standard Output
-                        // 1. Route Standard Output
-                        if (outputFile != null) {
-                            File fOut = currentDirectory.resolve(outputFile).normalize().toFile();
+                        if (errorFile != null) {
+                            File fErr = currentDirectory.resolve(errorFile).normalize().toFile();
 
-                            if (appendOutput) {
-                                // Append mode!
-                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(fOut));
+                            if (appendError) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(fErr));
                             } else {
-                                // Overwrite mode!
-                                pb.redirectOutput(fOut);
+                                pb.redirectError(fErr);
                             }
                         } else {
-                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
-                        // 2. Route Standard Error
                         if (errorFile != null) {
                             File fErr = currentDirectory.resolve(errorFile).normalize().toFile();
                             pb.redirectError(fErr);
                         } else {
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT); // Send to terminal
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
-                        // DO NOT call pb.inheritIO() here!
                         Process process = pb.start();
                         process.waitFor();
                     } catch (Exception e) {
@@ -201,9 +197,6 @@ public class Main {
         }
     }
 
-    // ========================================================
-    // 3. HELPER METHODS (You accidentally deleted these!)
-    // ========================================================
     public static String type(String command) {
         String[] builtins = { "exit", "echo", "type", "pwd", "cd" };
         for (String b : builtins) {
