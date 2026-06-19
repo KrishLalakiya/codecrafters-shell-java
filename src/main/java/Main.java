@@ -8,12 +8,12 @@ import java.util.Scanner;
 public class Main {
     static class Job {
         int id;
-        long pid;
+        Process process;
         String command;
 
-        public Job(int id, long pid, String command) {
+        public Job(int id, Process process, String command) {
             this.id = id;
-            this.pid = pid;
+            this.process = process;
             this.command = command;
         }
     }
@@ -24,6 +24,7 @@ public class Main {
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
         int jobIdCounter = 1;
         ArrayList<Job> jobsList = new ArrayList<>();
+        
         while (true) {
             System.out.print("$ ");
             String command = scanner.nextLine().trim();
@@ -108,11 +109,13 @@ public class Main {
                     cleanArgs.add(parts[j]);
                 }
             }
+
             boolean runInBackground = false;
             if (!cleanArgs.isEmpty() && cleanArgs.get(cleanArgs.size() - 1).equals("&")) {
                 runInBackground = true;
-                cleanArgs.remove(cleanArgs.size() - 1); // Remove the '&' so it isn't executed
+                cleanArgs.remove(cleanArgs.size() - 1);
             }
+            
             if (cleanArgs.isEmpty()) {
                 continue;
             }
@@ -147,8 +150,7 @@ public class Main {
                 if (outputFile != null) {
                     Path outPath = currentDirectory.resolve(outputFile).normalize();
                     if (appendOutput) {
-                        Files.writeString(outPath, finalOutput + "\n", StandardOpenOption.CREATE,
-                                StandardOpenOption.APPEND);
+                        Files.writeString(outPath, finalOutput + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                     } else {
                         Files.writeString(outPath, finalOutput + "\n");
                     }
@@ -178,20 +180,31 @@ public class Main {
                 }
             } else if (cmd.equals("jobs")) {
                 int totalJobs = jobsList.size();
+                ArrayList<Job> completedJobs = new ArrayList<>(); 
 
                 for (int i = 0; i < totalJobs; i++) {
                     Job job = jobsList.get(i);
-                    char marker = ' '; // Default to space for older jobs
+                    char marker = ' ';
 
                     if (i == totalJobs - 1) {
-                        marker = '+'; // Most recent job
+                        marker = '+';
                     } else if (i == totalJobs - 2) {
-                        marker = '-'; // Second most recent job
+                        marker = '-';
                     }
 
-                    // We swap the hardcoded '+' for '%c' to print our dynamic marker character
-                    System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                    if (job.process.isAlive()) {
+                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                    } else {
+                        String doneCmd = job.command;
+                        if (doneCmd.endsWith("&")) {
+                            doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
+                        }
+
+                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", doneCmd);
+                        completedJobs.add(job); 
+                    }
                 }
+                jobsList.removeAll(completedJobs);
 
             } else {
                 if (getPath(cmd) != null) {
@@ -224,10 +237,10 @@ public class Main {
                         Process process = pb.start();
                         if (runInBackground) {
                             System.out.println("[" + jobIdCounter + "] " + process.pid());
-                            jobsList.add(new Job(jobIdCounter, process.pid(), command));
+                            jobsList.add(new Job(jobIdCounter, process, command));
                             jobIdCounter++;
                         } else {
-                            process.waitFor(); // Normal foreground execution
+                            process.waitFor(); 
                         }
                     } catch (Exception e) {
                         System.out.println("Error running program: " + e.getMessage());
