@@ -64,25 +64,36 @@ public class Main {
             // NEW: REDIRECTION INTERCEPTION
             // ========================================================
             String outputFile = null;
+            String errorFile = null; // NEW: Track the standard error file!
             ArrayList<String> cleanArgs = new ArrayList<>();
-
+            
             for (int j = 0; j < parts.length; j++) {
                 if (parts[j].equals(">") || parts[j].equals("1>")) {
                     if (j + 1 < parts.length) {
-                        outputFile = parts[j + 1]; // Save the file name
+                        outputFile = parts[j + 1]; 
+                        j++; 
+                    }
+                } else if (parts[j].equals("2>")) { // NEW: Catch standard error!
+                    if (j + 1 < parts.length) {
+                        errorFile = parts[j + 1];
                         j++;
                     }
                 } else {
                     cleanArgs.add(parts[j]); 
                 }
             }
-
+            
             parts = cleanArgs.toArray(new String[0]);
             String cmd = parts[0];
             if (cmd.equals("exit")) {
                 break;
 
-            } else if (cmd.equals("echo")) {
+            }
+            if (errorFile != null) {
+                Path errPath = currentDirectory.resolve(errorFile).normalize();
+                Files.writeString(errPath, ""); // Creates the file or empties it if it exists
+            } 
+            if (cmd.equals("echo")) {
                 StringBuilder echoOutput = new StringBuilder();
                 for (int i = 1; i < parts.length; i++) {
                     echoOutput.append(parts[i]);
@@ -139,28 +150,29 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.directory(currentDirectory.toFile()); 
                         
-                        // Route the output!
+                        // 1. Route Standard Output
                         if (outputFile != null) {
-                            File f = currentDirectory.resolve(outputFile).normalize().toFile();
-                            pb.redirectOutput(f); // Send standard output to the file
-                            
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                            
+                            File fOut = currentDirectory.resolve(outputFile).normalize().toFile();
+                            pb.redirectOutput(fOut); 
                         } else {
-                            pb.inheritIO();                        }
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT); // Send to terminal
+                        }
                         
+                        // 2. Route Standard Error
+                        if (errorFile != null) {
+                            File fErr = currentDirectory.resolve(errorFile).normalize().toFile();
+                            pb.redirectError(fErr);
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT); // Send to terminal
+                        }
+                        
+                        // DO NOT call pb.inheritIO() here!
                         Process process = pb.start();
                         process.waitFor();
-                        // ProcessBuilder pb = new ProcessBuilder(parts);
-                        // pb.directory(currentDirectory.toFile());
-                        // pb.inheritIO();
-                        // Process process = pb.start();
-                        // process.waitFor();
                     } catch (Exception e) {
                         System.out.println("Error running program: " + e.getMessage());
                     }
                 } else {
-                    // Changed from `command` to `cmd` so it prints cleanly!
                     System.out.println(cmd + ": command not found");
                 }
             }
