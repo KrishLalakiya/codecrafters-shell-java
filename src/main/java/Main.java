@@ -22,7 +22,6 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
-        int jobIdCounter = 1;
         ArrayList<Job> jobsList = new ArrayList<>();
 
         while (true) {
@@ -213,9 +212,12 @@ public class Main {
 
                         Process process = pb.start();
                         if (runInBackground) {
-                            System.out.println("[" + jobIdCounter + "] " + process.pid());
-                            jobsList.add(new Job(jobIdCounter, process, command));
-                            jobIdCounter++;
+                           int newJobId = 1;
+                            if (!jobsList.isEmpty()) {
+                                newJobId = jobsList.get(jobsList.size() - 1).id + 1;
+                            }
+                            System.out.println("[" + newJobId + "] " + process.pid());
+                            jobsList.add(new Job(newJobId, process, command));
                         } else {
                             process.waitFor();
                         }
