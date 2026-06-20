@@ -18,6 +18,8 @@ public class Main {
         }
     }
 
+    static ArrayList<String> historyList = new ArrayList<>();
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
@@ -32,6 +34,8 @@ public class Main {
             if (command.isEmpty()) {
                 continue;
             }
+
+            historyList.add(command);
 
             ArrayList<String> argsList = new ArrayList<>();
             StringBuilder currentArg = new StringBuilder();
@@ -138,10 +142,10 @@ public class Main {
             if (pipelineCommands.size() > 1) {
                 try {
                     String[] firstCmd = pipelineCommands.get(0);
-                    boolean firstIsBuiltin = firstCmd[0].matches("exit|echo|type|pwd|cd|jobs");
+                    boolean firstIsBuiltin = firstCmd[0].matches("exit|echo|type|pwd|cd|jobs|history");
 
                     String[] lastCmd = pipelineCommands.get(pipelineCommands.size() - 1);
-                    boolean lastIsBuiltin = lastCmd[0].matches("exit|echo|type|pwd|cd|jobs");
+                    boolean lastIsBuiltin = lastCmd[0].matches("exit|echo|type|pwd|cd|jobs|history");
 
                     byte[] builtinInput = null;
                     int startIdx = 0;
@@ -256,6 +260,10 @@ public class Main {
             } else if (cmd.equals("jobs")) {
                 reapJobs(jobsList, true);
 
+            } else if (cmd.equals("history")) {
+                for (int i = 0; i < historyList.size(); i++) {
+                    System.out.printf("%5d  %s\n", i + 1, historyList.get(i));
+                }
             } else {
                 if (getPath(cmd) != null) {
                     try {
@@ -306,7 +314,7 @@ public class Main {
     }
 
     public static String type(String command) {
-        String[] builtins = { "exit", "echo", "type", "pwd", "cd", "jobs" };
+        String[] builtins = { "exit", "echo", "type", "pwd", "cd", "jobs", "history" };
         for (String b : builtins) {
             if (b.equals(command)) {
                 return command + " is a shell builtin";
@@ -382,6 +390,12 @@ public class Main {
             if (parts.length > 1) {
                 return type(parts[1]) + "\n";
             }
+        } else if (cmd.equals("history")) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < historyList.size(); i++) {
+                sb.append(String.format("%5d  %s\n", i + 1, historyList.get(i)));
+            }
+            return sb.toString();
         }
         return "";
     }
