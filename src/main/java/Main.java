@@ -133,24 +133,61 @@ public class Main {
                 String[] leftCommand = java.util.Arrays.copyOfRange(parts, 0, pipeIndex);
                 String[] rightCommand = java.util.Arrays.copyOfRange(parts, pipeIndex + 1, parts.length);
                 
-                // ---> PASTE YOUR TRY/CATCH BLOCK HERE <---
+                boolean leftIsBuiltin = leftCommand[0].matches("exit|echo|type|pwd|cd|jobs");
+                boolean rightIsBuiltin = rightCommand[0].matches("exit|echo|type|pwd|cd|jobs");
+
                 try {
-                    ProcessBuilder pb1 = new ProcessBuilder(leftCommand);
-                    pb1.directory(currentDirectory.toFile());
-                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT); 
+                    if (!leftIsBuiltin && !rightIsBuiltin) {
+                        // 1. External | External (Your existing code!)
+                        ProcessBuilder pb1 = new ProcessBuilder(leftCommand);
+                        pb1.directory(currentDirectory.toFile());
+                        pb1.redirectError(ProcessBuilder.Redirect.INHERIT); 
 
-                    ProcessBuilder pb2 = new ProcessBuilder(rightCommand);
-                    pb2.directory(currentDirectory.toFile());
-                    pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        ProcessBuilder pb2 = new ProcessBuilder(rightCommand);
+                        pb2.directory(currentDirectory.toFile());
+                        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
 
-                    java.util.List<Process> pipeline = ProcessBuilder.startPipeline(
-                        java.util.Arrays.asList(pb1, pb2)
-                    );
+                        java.util.List<Process> pipeline = ProcessBuilder.startPipeline(
+                            java.util.Arrays.asList(pb1, pb2)
+                        );
+                        Process lastProcess = pipeline.get(pipeline.size() - 1);
+                        lastProcess.waitFor();
 
-                    Process lastProcess = pipeline.get(pipeline.size() - 1);
-                    lastProcess.waitFor();
+                    } else if (leftIsBuiltin && !rightIsBuiltin) {
+                        // 2. Builtin | External (e.g., echo apple | wc)
+                        String leftOutput = runBuiltinForPipeline(leftCommand, currentDirectory);
+                        
+                        ProcessBuilder pb2 = new ProcessBuilder(rightCommand);
+                        pb2.directory(currentDirectory.toFile());
+                        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        
+                        Process p2 = pb2.start();
+                        // Manually write the builtin's output into the external program's input!
+                        p2.getOutputStream().write(leftOutput.getBytes());
+                        p2.getOutputStream().flush();
+                        p2.getOutputStream().close(); // VERY IMPORTANT: Tells 'wc' we are done writing
+                        
+                        p2.waitFor();
 
+                    } else if (!leftIsBuiltin && rightIsBuiltin) {
+                        // 3. External | Builtin (e.g., ls | type exit)
+                        ProcessBuilder pb1 = new ProcessBuilder(leftCommand);
+                        pb1.directory(currentDirectory.toFile());
+                        pb1.redirectOutput(ProcessBuilder.Redirect.DISCARD); // Throw away the output
+                        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        
+                        Process p1 = pb1.start();
+                        p1.waitFor();
+                        
+                        // Run the builtin and print to console
+                        System.out.print(runBuiltinForPipeline(rightCommand, currentDirectory));
+
+                    } else {
+                        // 4. Builtin | Builtin
+                        System.out.print(runBuiltinForPipeline(rightCommand, currentDirectory));
+                    }
                 } catch (Exception e) {
                     System.out.println("Error running pipeline: " + e.getMessage());
                 }
@@ -329,6 +366,24 @@ public class Main {
         }
 
         jobsList.removeAll(completedJobs);
+    }
+    private static String runBuiltinForPipeline(String[] parts, Path currentDirectory) {
+        String cmd = parts[0];
+        if (cmd.equals("echo")) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 1; i < parts.length; i++) {
+                sb.append(parts[i]);
+                if (i < parts.length - 1) sb.append(" ");
+            }
+            return sb.toString() + "\n";
+        } else if (cmd.equals("pwd")) {
+            return currentDirectory.toString() + "\n";
+        } else if (cmd.equals("type")) {
+            if (parts.length > 1) {
+                return type(parts[1]) + "\n"; // Reuses your existing type() method!
+            }
+        }
+        return "";
     }
 }
 // ArrayList<String> argsList = new ArrayList<>();
