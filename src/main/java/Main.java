@@ -121,6 +121,43 @@ public class Main {
             }
 
             parts = cleanArgs.toArray(new String[0]);
+            int pipeIndex = -1;
+            for (int k = 0; k < parts.length; k++) {
+                if (parts[k].equals("|")) {
+                    pipeIndex = k;
+                    break;
+                }
+            }
+
+            if (pipeIndex != -1) {
+                String[] leftCommand = java.util.Arrays.copyOfRange(parts, 0, pipeIndex);
+                String[] rightCommand = java.util.Arrays.copyOfRange(parts, pipeIndex + 1, parts.length);
+                
+                // ---> PASTE YOUR TRY/CATCH BLOCK HERE <---
+                try {
+                    ProcessBuilder pb1 = new ProcessBuilder(leftCommand);
+                    pb1.directory(currentDirectory.toFile());
+                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT); 
+
+                    ProcessBuilder pb2 = new ProcessBuilder(rightCommand);
+                    pb2.directory(currentDirectory.toFile());
+                    pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    java.util.List<Process> pipeline = ProcessBuilder.startPipeline(
+                        java.util.Arrays.asList(pb1, pb2)
+                    );
+
+                    Process lastProcess = pipeline.get(pipeline.size() - 1);
+                    lastProcess.waitFor();
+
+                } catch (Exception e) {
+                    System.out.println("Error running pipeline: " + e.getMessage());
+                }
+                
+                // Skip the rest of the loop so it doesn't try to run 'cmd.equals("exit")' etc.
+                continue; 
+            }
             String cmd = parts[0];
 
             if (cmd.equals("exit")) {
